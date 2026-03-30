@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Baby Smash Keyboard - Elmo Edition!</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    background: #1a1a4e;
+    animation: bgCycle 60s infinite;
+    font-family: Impact, 'Arial Black', sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+  }
+
+  @keyframes bgCycle {
+    0%   { background-color: #1a1a4e; }
+    25%  { background-color: #2d1b4e; }
+    50%  { background-color: #0d3b3b; }
+    75%  { background-color: #1b2e4e; }
+    100% { background-color: #1a1a4e; }
+  }
+
+  /* Start Overlay */
+  #start-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: radial-gradient(circle, #2a1a5e 0%, #0d0d2b 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    gap: 30px;
+  }
+
+  #start-overlay.hidden { display: none; }
+
+  #start-text {
+    font-size: clamp(32px, 8vw, 72px);
+    color: #FFD700;
+    text-shadow: 0 0 20px #FFD700, 0 0 40px #FF6B00;
+    animation: startPulse 1.5s ease-in-out infinite;
+    text-align: center;
+    padding: 0 20px;
+  }
+
+  @keyframes startPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+
+  #start-elmo {
+    width: clamp(120px, 30vw, 200px);
+    height: clamp(120px, 30vw, 200px);
+    animation: startBounce 2s ease-in-out infinite;
+  }
+
+  @keyframes startBounce {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-20px) rotate(5deg); }
+  }
+
+  /* Stage */
+  #stage {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+
+  #particles {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  #dom-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* Combo Counter */
+  #combo {
+    position: fixed;
+    bottom: 15px;
+    right: 20px;
+    z-index: 3;
+    font-family: 'Comic Sans MS', 'Arial Black', sans-serif;
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.35);
+    pointer-events: none;
+  }
+
+  /* Spawn elements */
+  .spawn {
+    position: absolute;
+    pointer-events: none;
+    will-change: transform, opacity;
+    font-weight: bold;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    line-height: 1;
+  }
+
+  .elmo-spawn {
+    position: absolute;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  /* Animation: Float Up */
+  @keyframes floatUp {
+    0% { transform: scale(0) translateY(0); opacity: 1; }
+    30% { transform: scale(1.2) translateY(-30px); opacity: 1; }
+    100% { transform: scale(1) translateY(-200px); opacity: 0; }
+  }
+  .anim-float-up { animation: floatUp 1.5s ease-out forwards; }
+
+  /* Animation: Spin Grow */
+  @keyframes spinGrow {
+    0% { transform: scale(0.2) rotate(0deg); opacity: 1; }
+    60% { transform: scale(1.5) rotate(360deg); opacity: 1; }
+    100% { transform: scale(1.8) rotate(400deg); opacity: 0; }
+  }
+  .anim-spin-grow { animation: spinGrow 1.4s ease-out forwards; }
+
+  /* Animation: Bounce */
+  @keyframes bounce {
+    0% { transform: scale(0) translateY(0); opacity: 1; }
+    20% { transform: scale(1.2) translateY(-80px); opacity: 1; }
+    40% { transform: scale(1) translateY(0); opacity: 1; }
+    55% { transform: scale(1.1) translateY(-40px); opacity: 1; }
+    70% { transform: scale(1) translateY(0); opacity: 0.8; }
+    85% { transform: scale(1) translateY(-15px); opacity: 0.5; }
+    100% { transform: scale(1) translateY(0); opacity: 0; }
+  }
+  .anim-bounce { animation: bounce 1.5s ease-out forwards; }
+
+  /* Animation: Wobble Fade */
+  @keyframes wobbleFade {
+    0% { transform: scale(0.5) rotate(0deg); opacity: 1; }
+    15% { transform: scale(1.2) rotate(15deg); opacity: 1; }
+    30% { transform: scale(1.1) rotate(-10deg); opacity: 1; }
+    45% { transform: scale(1.15) rotate(8deg); opacity: 0.9; }
+    60% { transform: scale(1.1) rotate(-5deg); opacity: 0.7; }
+    80% { transform: scale(1.05) rotate(3deg); opacity: 0.4; }
+    100% { transform: scale(1) rotate(0deg); opacity: 0; }
+  }
+  .anim-wobble-fade { animation: wobbleFade 1.6s ease-out forwards; }
+
+  /* Animation: Explode */
+  @keyframes explode {
+    0% { transform: scale(0.5); opacity: 1; }
+    30% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(3); opacity: 0; }
+  }
+  .anim-explode { animation: explode 1s ease-out forwards; }
+
+  /* Elmo Dance */
+  @keyframes elmoDance {
+    0% { transform: scale(0) rotate(-10deg); opacity: 1; }
+    15% { transform: scale(1.1) rotate(8deg); opacity: 1; }
+    25% { transform: scale(1) rotate(-8deg); opacity: 1; }
+    35% { transform: scale(1.05) rotate(10deg); opacity: 1; }
+    45% { transform: scale(1) rotate(-6deg); opacity: 1; }
+    55% { transform: scale(1.05) rotate(8deg); opacity: 1; }
+    65% { transform: scale(1) rotate(-5deg); opacity: 1; }
+    75% { transform: scale(1) rotate(3deg); opacity: 0.8; }
+    90% { transform: scale(0.95) rotate(-2deg); opacity: 0.4; }
+    100% { transform: scale(0.9) rotate(0deg); opacity: 0; }
+  }
+  .anim-elmo-dance { animation: elmoDance 2.5s ease-in-out forwards; }
+</style>
+</head>
+<body>
+  <!-- Start Overlay -->
+  <div id="start-overlay">
+    <svg id="start-elmo" viewBox="0 0 200 200">
+      <!-- Elmo Face -->
+      <circle cx="100" cy="100" r="90" fill="#D12027"/>
+      <circle cx="100" cy="98" r="78" fill="#E8292E"/>
+      <!-- Fur texture - small bumps -->
+      <circle cx="35" cy="55" r="12" fill="#D12027"/>
+      <circle cx="165" cy="55" r="12" fill="#D12027"/>
+      <circle cx="55" cy="25" r="14" fill="#D12027"/>
+      <circle cx="145" cy="25" r="14" fill="#D12027"/>
+      <circle cx="100" cy="15" r="12" fill="#D12027"/>
+      <circle cx="30" cy="95" r="10" fill="#D12027"/>
+      <circle cx="170" cy="95" r="10" fill="#D12027"/>
+      <!-- Eyes -->
+      <ellipse cx="72" cy="82" rx="22" ry="26" fill="white"/>
+      <ellipse cx="128" cy="82" rx="22" ry="26" fill="white"/>
+      <circle cx="76" cy="82" r="10" fill="black"/>
+      <circle cx="124" cy="82" r="10" fill="black"/>
+      <circle cx="79" cy="78" r="4" fill="white"/>
+      <circle cx="127" cy="78" r="4" fill="white"/>
+      <!-- Nose -->
+      <ellipse cx="100" cy="108" rx="16" ry="13" fill="#F58220"/>
+      <ellipse cx="96" cy="104" rx="5" ry="4" fill="#FFAA55" opacity="0.5"/>
+      <!-- Mouth -->
+      <path d="M 65 130 Q 82 158 100 155 Q 118 158 135 130" stroke="black" stroke-width="3" fill="#8B0000" stroke-linecap="round"/>
+      <path d="M 72 132 Q 86 148 100 146 Q 114 148 128 132" fill="#CC0000" opacity="0.3"/>
+    </svg>
+    <div id="start-text">Tap to Start!</div>
+  </div>
+
+  <!-- Main Stage -->
+  <div id="stage">
+    <canvas id="particles"></canvas>
+    <div id="dom-layer"></div>
+  </div>
+  <div id="combo"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ─── State ───
+  let audioCtx = null;
+  let started = false;
+  let pressCount = 0;
+  let activeSounds = 0;
+  const MAX_SOUNDS = 12;
+  const MAX_DOM_ELEMENTS = 30;
+  const MAX_PARTICLES = 500;
+  const heldKeys = new Set();
+  const domLayer = document.getElementById('dom-layer');
+  const comboEl = document.getElementById('combo');
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+
+  // Colors
+  const BRIGHT_COLORS = ['#FFD700','#00FFFF','#FF69B4','#7FFF00','#FF6B35','#FFFFFF','#FF4444','#44FF44','#4488FF','#FF44FF','#FFAA00','#00FFAA'];
+  const FONTS = ['Impact', "'Arial Black'", "'Comic Sans MS'"];
+  const ANIMATIONS = ['anim-float-up','anim-spin-grow','anim-bounce','anim-wobble-fade','anim-explode'];
+  const TOUCH_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').concat(['★','♥','●','▲','◆','♦','♣','♠','☀','☾','♪','♫']);
+
+  // Pentatonic scale frequencies (multiple octaves)
+  const PENTATONIC = [262, 294, 330, 392, 440, 524, 588, 660, 784, 880];
+
+  // ─── Particle System ───
+  const particles = [];
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+
+  function spawnParticles(x, y, count) {
+    for (let i = 0; i < count; i++) {
+      if (particles.length >= MAX_PARTICLES) {
+        // Reuse oldest
+        const p = particles.shift();
+        p.x = x; p.y = y;
+        p.vx = (Math.random() - 0.5) * 12;
+        p.vy = (Math.random() - 0.5) * 12 - 4;
+        p.r = Math.random() * 5 + 2;
+        p.color = BRIGHT_COLORS[Math.random() * BRIGHT_COLORS.length | 0];
+        p.life = 1;
+        particles.push(p);
+      } else {
+        particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 12,
+          vy: (Math.random() - 0.5) * 12 - 4,
+          r: Math.random() * 5 + 2,
+          color: BRIGHT_COLORS[Math.random() * BRIGHT_COLORS.length | 0],
+          life: 1
+        });
+      }
+    }
+  }
+
+  function updateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.3; // gravity
+      p.life -= 0.02;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(updateParticles);
+  }
+
+  // ─── Sound Engine ───
+  function initAudio() {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx.resume();
+  }
+
+  function soundDone() { activeSounds = Math.max(0, activeSounds - 1); }
+
+  function playBoing() {
+    if (activeSounds >= MAX_SOUNDS) return;
+    activeSounds++;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.2);
+    gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.onended = soundDone;
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.3);
+  }
+
+  function playPop() {
+    if (activeSounds >= MAX_SOUNDS) return;
+    activeSounds++;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.onended = soundDone;
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.08);
+  }
+
+  function playXylophone() {
+    if (activeSounds >= MAX_SOUNDS) return;
+    activeSounds++;
+    const freq = PENTATONIC[Math.random() * PENTATONIC.length | 0];
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.onended = soundDone;
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.4);
+  }
+
+  function playSlideWhistle() {
+    if (activeSounds >= MAX_SOUNDS) return;
+    activeSounds++;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+    osc.frequency.linearRampToValueAtTime(1200, audioCtx.currentTime + 0.3);
+    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.onended = soundDone;
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.35);
+  }
+
+  function playDrum() {
+    if (activeSounds >= MAX_SOUNDS) return;
+    activeSounds++;
+    const bufferSize = audioCtx.sampleRate * 0.08;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    }
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(200, audioCtx.currentTime);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+    source.connect(filter).connect(gain).connect(audioCtx.destination);
+    source.onended = soundDone;
+    source.start();
+    source.stop(audioCtx.currentTime + 0.08);
+  }
+
+  function playSparkle() {
+    if (activeSounds >= MAX_SOUNDS) return;
+    activeSounds++;
+    const osc = audioCtx.createOscillator();
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2000, audioCtx.currentTime);
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(20, audioCtx.currentTime);
+    lfoGain.gain.setValueAtTime(100, audioCtx.currentTime);
+    lfo.connect(lfoGain).connect(osc.frequency);
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.onended = soundDone;
+    lfo.start();
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.5);
+    lfo.stop(audioCtx.currentTime + 0.5);
+  }
+
+  function playElmoGiggle() {
+    if (activeSounds >= MAX_SOUNDS) return;
+    activeSounds++;
+    const t = audioCtx.currentTime;
+    const masterGain = audioCtx.createGain();
+    masterGain.gain.setValueAtTime(0.25, t);
+    masterGain.connect(audioCtx.destination);
+
+    // Ha-ha-ha pattern via amplitude modulation
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    const oscGain = audioCtx.createGain();
+
+    // High-pitched voice
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(500, t);
+    osc1.frequency.setValueAtTime(580, t + 0.1);
+    osc1.frequency.setValueAtTime(500, t + 0.2);
+    osc1.frequency.setValueAtTime(620, t + 0.3);
+
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(503, t); // slight detune
+
+    // Amplitude gating for "ha-ha-ha"
+    lfo.type = 'square';
+    lfo.frequency.setValueAtTime(6, t);
+    lfoGain.gain.setValueAtTime(0.5, t);
+
+    oscGain.gain.setValueAtTime(0.5, t);
+    lfo.connect(lfoGain).connect(oscGain.gain);
+
+    osc1.connect(oscGain);
+    osc2.connect(oscGain);
+    oscGain.connect(masterGain);
+
+    masterGain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+
+    osc1.onended = soundDone;
+    osc1.start(t);
+    osc2.start(t);
+    lfo.start(t);
+    osc1.stop(t + 0.5);
+    osc2.stop(t + 0.5);
+    lfo.stop(t + 0.5);
+  }
+
+  const SOUNDS = [playBoing, playPop, playXylophone, playXylophone, playXylophone, playSlideWhistle, playDrum, playSparkle];
+
+  function playRandomSound() {
+    SOUNDS[Math.random() * SOUNDS.length | 0]();
+  }
+
+  // ─── SVG Factories ───
+  function createElmoFaceSVG(size) {
+    return `<svg viewBox="0 0 200 200" width="${size}" height="${size}">
+      <circle cx="100" cy="100" r="90" fill="#D12027"/>
+      <circle cx="100" cy="98" r="78" fill="#E8292E"/>
+      <circle cx="35" cy="55" r="12" fill="#D12027"/>
+      <circle cx="165" cy="55" r="12" fill="#D12027"/>
+      <circle cx="55" cy="25" r="14" fill="#D12027"/>
+      <circle cx="145" cy="25" r="14" fill="#D12027"/>
+      <circle cx="100" cy="15" r="12" fill="#D12027"/>
+      <ellipse cx="72" cy="82" rx="22" ry="26" fill="white"/>
+      <ellipse cx="128" cy="82" rx="22" ry="26" fill="white"/>
+      <circle cx="76" cy="82" r="10" fill="black"/>
+      <circle cx="124" cy="82" r="10" fill="black"/>
+      <circle cx="79" cy="78" r="4" fill="white"/>
+      <circle cx="127" cy="78" r="4" fill="white"/>
+      <ellipse cx="100" cy="108" rx="16" ry="13" fill="#F58220"/>
+      <ellipse cx="96" cy="104" rx="5" ry="4" fill="#FFAA55" opacity="0.5"/>
+      <path d="M 65 130 Q 82 158 100 155 Q 118 158 135 130" stroke="black" stroke-width="3" fill="#8B0000" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  function createElmoDancingSVG(size) {
+    return `<svg viewBox="0 0 200 320" width="${size}" height="${size * 1.6}">
+      <!-- Body -->
+      <rect x="55" y="175" rx="35" ry="35" width="90" height="120" fill="#D12027"/>
+      <!-- Left arm -->
+      <rect x="15" y="185" rx="12" ry="12" width="50" height="24" fill="#E8292E" transform="rotate(-20 40 197)"/>
+      <!-- Right arm -->
+      <rect x="135" y="185" rx="12" ry="12" width="50" height="24" fill="#E8292E" transform="rotate(20 160 197)"/>
+      <!-- Left leg -->
+      <rect x="65" y="280" rx="10" ry="10" width="24" height="35" fill="#E8292E"/>
+      <ellipse cx="72" cy="315" rx="16" ry="8" fill="#F58220"/>
+      <!-- Right leg -->
+      <rect x="111" y="280" rx="10" ry="10" width="24" height="35" fill="#E8292E"/>
+      <ellipse cx="128" cy="315" rx="16" ry="8" fill="#F58220"/>
+      <!-- Head -->
+      <circle cx="100" cy="100" r="80" fill="#D12027"/>
+      <circle cx="100" cy="98" r="70" fill="#E8292E"/>
+      <circle cx="35" cy="50" r="11" fill="#D12027"/>
+      <circle cx="165" cy="50" r="11" fill="#D12027"/>
+      <circle cx="55" cy="25" r="13" fill="#D12027"/>
+      <circle cx="145" cy="25" r="13" fill="#D12027"/>
+      <circle cx="100" cy="15" r="11" fill="#D12027"/>
+      <ellipse cx="75" cy="82" rx="20" ry="24" fill="white"/>
+      <ellipse cx="125" cy="82" rx="20" ry="24" fill="white"/>
+      <circle cx="79" cy="82" r="9" fill="black"/>
+      <circle cx="121" cy="82" r="9" fill="black"/>
+      <circle cx="82" cy="78" r="3.5" fill="white"/>
+      <circle cx="124" cy="78" r="3.5" fill="white"/>
+      <ellipse cx="100" cy="106" rx="14" ry="11" fill="#F58220"/>
+      <path d="M 68 125 Q 84 150 100 148 Q 116 150 132 125" stroke="black" stroke-width="3" fill="#8B0000" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  // ─── Spawn System ───
+  let domCount = 0;
+
+  function spawnVisual(char, x, y) {
+    pressCount++;
+    updateCombo();
+
+    const isElmoTime = pressCount % 7 === 0;
+    const isBigElmo = pressCount % 20 === 0;
+
+    if (x === undefined) x = Math.random() * (window.innerWidth - 100) + 50;
+    if (y === undefined) y = Math.random() * (window.innerHeight - 100) + 50;
+
+    // Particle burst
+    spawnParticles(x, y, 10 + Math.random() * 6 | 0);
+
+    if (isBigElmo) {
+      // Big dancing Elmo center screen!
+      const el = document.createElement('div');
+      el.className = 'elmo-spawn anim-elmo-dance';
+      const size = Math.min(window.innerWidth, window.innerHeight) * 0.35;
+      el.innerHTML = createElmoDancingSVG(size);
+      el.style.left = (window.innerWidth / 2 - size / 2) + 'px';
+      el.style.top = (window.innerHeight / 2 - size * 0.8) + 'px';
+      domLayer.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+      playElmoGiggle();
+      // Also spawn the letter
+      spawnLetter(char, x, y);
+    } else if (isElmoTime) {
+      // Elmo face
+      const el = document.createElement('div');
+      el.className = 'elmo-spawn anim-spin-grow';
+      const size = 80 + Math.random() * 60;
+      el.innerHTML = createElmoFaceSVG(size);
+      el.style.left = (x - size / 2) + 'px';
+      el.style.top = (y - size / 2) + 'px';
+      domLayer.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+      playElmoGiggle();
+    } else {
+      spawnLetter(char, x, y);
+      playRandomSound();
+    }
+
+    // Cleanup excess DOM elements
+    while (domLayer.children.length > MAX_DOM_ELEMENTS) {
+      domLayer.removeChild(domLayer.firstChild);
+    }
+  }
+
+  function spawnLetter(char, x, y) {
+    const el = document.createElement('div');
+    el.className = 'spawn ' + ANIMATIONS[Math.random() * ANIMATIONS.length | 0];
+    el.textContent = (char && char.length === 1) ? char.toUpperCase() : '★';
+    const size = 60 + Math.random() * 120;
+    el.style.fontSize = size + 'px';
+    el.style.color = BRIGHT_COLORS[Math.random() * BRIGHT_COLORS.length | 0];
+    el.style.fontFamily = FONTS[Math.random() * FONTS.length | 0];
+    el.style.left = (x - size / 3) + 'px';
+    el.style.top = (y - size / 2) + 'px';
+    domLayer.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+
+  function updateCombo() {
+    comboEl.textContent = pressCount + ' smashes!';
+  }
+
+  // ─── Safety Sweep ───
+  setInterval(() => {
+    const now = Date.now();
+    domLayer.querySelectorAll('.spawn, .elmo-spawn').forEach(el => {
+      if (!el._born) el._born = now;
+      if (now - el._born > 3000) el.remove();
+    });
+  }, 2000);
+
+  // ─── Event Handlers ───
+  document.addEventListener('keydown', (e) => {
+    if (!started) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (heldKeys.has(e.code)) return;
+    heldKeys.add(e.code);
+    spawnVisual(e.key);
+  }, true);
+
+  document.addEventListener('keyup', (e) => {
+    heldKeys.delete(e.code);
+  }, true);
+
+  document.addEventListener('touchstart', (e) => {
+    if (!started) return;
+    e.preventDefault();
+    for (const touch of e.changedTouches) {
+      const char = TOUCH_CHARS[Math.random() * TOUCH_CHARS.length | 0];
+      spawnVisual(char, touch.clientX, touch.clientY);
+    }
+  }, { passive: false });
+
+  document.addEventListener('touchmove', (e) => {
+    if (started) e.preventDefault();
+  }, { passive: false });
+
+  // Mouse clicks too (for testing / tablet with mouse)
+  document.addEventListener('mousedown', (e) => {
+    if (!started) return;
+    const char = TOUCH_CHARS[Math.random() * TOUCH_CHARS.length | 0];
+    spawnVisual(char, e.clientX, e.clientY);
+  });
+
+  // ─── Browser Lockdown ───
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('selectstart', e => e.preventDefault());
+  document.addEventListener('dragstart', e => e.preventDefault());
+
+  window.addEventListener('beforeunload', (e) => {
+    if (started) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  // ─── Start ───
+  function start() {
+    if (started) return;
+    started = true;
+    initAudio();
+    document.getElementById('start-overlay').classList.add('hidden');
+
+    // Try fullscreen
+    const el = document.documentElement;
+    const rfs = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+    if (rfs) rfs.call(el).catch(() => {});
+
+    resizeCanvas();
+    updateParticles();
+  }
+
+  document.getElementById('start-overlay').addEventListener('click', start);
+  document.getElementById('start-overlay').addEventListener('touchend', (e) => {
+    e.preventDefault();
+    start();
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Mark born time for safety sweep
+  const origAppend = domLayer.appendChild.bind(domLayer);
+  domLayer.appendChild = function(el) {
+    el._born = Date.now();
+    return origAppend(el);
+  };
+
+})();
+</script>
+</body>
+</html>
